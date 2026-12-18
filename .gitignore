@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Local evaluation data and results
+evaluation/tasks/
+evaluation/references/
+results/
+
+# Secrets and editor files
+.env
+*.key
+.DS_Store
+.idea/
+.vscode/
