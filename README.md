@@ -3,42 +3,61 @@
 <h3 align="center">Benchmarking Working Agents in Realistic Visual Workspaces</h3>
 
 <p align="center">
-  <a href="https://see2work.github.io/"><img src="https://img.shields.io/badge/Project-Website-795E9E?style=flat&amp;labelColor=545B69&amp;logo=googlechrome&amp;logoColor=white" alt="See2Work project website"></a>&nbsp;
-  <a href="https://huggingface.co/datasets/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Dataset-Hugging%20Face-EABE6E?style=flat&amp;labelColor=545B69&amp;logo=huggingface" alt="See2Work dataset on Hugging Face"></a>&nbsp;
-  <a href="https://github.com/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Code-GitHub-4A6E92?style=flat&amp;labelColor=545B69&amp;logo=github&amp;logoColor=white" alt="See2Work code on GitHub"></a>
+  <a href="https://see2work.github.io/"><img src="https://img.shields.io/badge/Project-Page-8FDECD?style=flat&amp;labelColor=53617A&amp;logo=googlechrome&amp;logoColor=white" width="91" alt="See2Work project website"></a>
+  <a href="https://huggingface.co/datasets/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Dataset-Hugging%20Face-FFD083?style=flat&amp;labelColor=53617A&amp;logo=huggingface" width="136" alt="See2Work dataset on Hugging Face"></a>
+  <a href="https://github.com/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Code-GitHub-9CCCF8?style=flat&amp;labelColor=53617A&amp;logo=github&amp;logoColor=white" width="89" alt="See2Work code on GitHub"></a>
 </p>
 
 <p align="center"><strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a></p>
 
-See2Work tests how well agents use images and video to complete professional tasks.
-To turn a video demonstration into an illustrated guide, for example, an agent has to
-show readers which part to move first and in which direction.
+See2Work tests whether agents can use visual evidence to complete professional work.
+The [120 tasks](https://see2work.github.io/#tasks) span **9 occupational domains**
+and **24 scenarios**. This repository provides the evaluator that checks the files
+agents deliver, from editable 3D scenes to interactive prototypes and finished videos.
 
-The benchmark covers 120 tasks across nine occupational domains and 24 scenarios.
-Use the evaluator in this repository to score submissions and summarize results across tasks.
+<p align="center">
+  <a href="#results">Results</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#score-existing-outputs">Scoring</a> ·
+  <a href="#run-a-task-with-harbor">Harbor</a>
+</p>
 
-![See2Work domains, representative tasks, supporting materials and deliverable formats](assets/see2work-overview.png)
+![See2Work task distribution, examples of visual source materials and deliverable formats](assets/see2work-overview.png)
 
-*The left side groups tasks by occupation. The right side shows representative tasks,
-with deliverable formats along the bottom.*
+## Results
+
+Opus-5.5 with Claude Code passed **68.9% of rubric items**, the highest rate among
+the nine configurations. It met every requirement on **14 of 120 tasks**.
+
+| Model (harness) | Rubric pass rate | Task success rate |
+| --- | ---: | ---: |
+| Opus-5.5 (Claude Code) | **68.9%** | **11.7%** (14/120) |
+| GPT-6-Astra (Codex CLI) | 66.7% | 10.0% (12/120) |
+| DeepSeek-V4.1-Flash (OpenCode) | 61.7% | 5.0% (6/120) |
+
+For each harness, the table shows the model with the highest rubric pass rate in
+the paper (Table 2). Each configuration ran once per task.
+[Compare all nine configurations](https://see2work.github.io/#leaderboard).
 
 ## Quick start
 
-Run the examples from the repository root in the same Bash session. Once you download a
-task, you can run an agent with Harbor or [score existing outputs](#score-existing-outputs).
+Run the local example in a fresh Python 3.10+ environment. Use the same Bash session
+for all commands. You can try the file checks without Harbor or API keys.
 
-To score a submission, specify the model for each judge role in `bindings.json` and write a
-Python adapter to call those models. Implement `verify` for content review and
-`verify_function` for tasks with functional checks.
-[Judge adapter](evaluation/README.md#adapter) · [Model bindings](evaluation/README.md#bindings)
+### Install
+
+```bash
+git clone https://github.com/CostaliyA/See2Work.git
+cd See2Work
+python -m pip install -r evaluation/requirements.txt huggingface_hub
+```
 
 ### Download a task
 
-This example downloads the Brompton task with the `hf` CLI and copies the reviewed rubric
-into the local task directory. For the original rubric, set `RUBRIC_VERSION=raw`.
-To try another task, set `TASK_ID` to its directory name under `tasks/`.
-[Rubric versions](https://huggingface.co/datasets/CostaliyA/See2Work#rubric-versions) ·
-[Hugging Face CLI guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli#hf-download)
+The [Brompton task](https://huggingface.co/datasets/CostaliyA/See2Work/blob/main/tasks/brompton-folding-graphic/instruction.md)
+asks for a poster that shows how to fold a bicycle, an editable SVG and a web preview.
+Use the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli#hf-download)
+to download the task and select its reviewed rubric.
 
 ```bash
 TASK_ID=brompton-folding-graphic
@@ -48,70 +67,116 @@ TASK_DIR="$DATA_DIR/tasks/$TASK_ID"
 RUBRIC="$RUBRIC_VERSION/$TASK_ID/rubric.json"
 
 hf download CostaliyA/See2Work --repo-type dataset \
-  --include "tasks/$TASK_ID/**" --include "$RUBRIC" --local-dir "$DATA_DIR" &&
-  cp "$DATA_DIR/$RUBRIC" "$TASK_DIR/tests/data/tasks/$TASK_ID/rubric.json"
+  --include "tasks/$TASK_ID/**" --include "$RUBRIC" --local-dir "$DATA_DIR"
+cp "$DATA_DIR/$RUBRIC" "$TASK_DIR/tests/data/tasks/$TASK_ID/rubric.json"
 ```
 
-### Run a task with Harbor
+This download is enough to check a Brompton submission. To have an agent solve the
+task, [restore the source materials](#run-a-task-with-harbor) first.
 
-Restore the files listed in `$TASK_DIR/input-sources.csv` and copy `evaluation/` to
-`$TASK_DIR/tests/evaluation/`. Write a script to run the evaluator in Harbor. Linux verifiers
-use `tests/test.sh`. The Windows verifier for `regression-testing` uses `tests/test.bat`.
-Include the task's `tests/` directory, your adapter and model bindings in the verifier image.
-[Restore inputs](https://huggingface.co/datasets/CostaliyA/See2Work#get-the-source-materials) ·
-[Set up the verifier](https://huggingface.co/datasets/CostaliyA/See2Work#attach-the-evaluator)
+- **Switch rubrics.** Set `RUBRIC_VERSION=raw` in the block above to use the original
+  [rubric](https://huggingface.co/datasets/CostaliyA/See2Work#rubric-versions).
+- **Switch tasks.** Set `TASK_ID` to the task's directory name under `tasks/`.
 
-Set `AGENT` and `MODEL` and provide the agent and verifier credentials through the host
-environment. Add the model and judge hosts to the agent and verifier allowlists, respectively,
-and use a Harbor provider that enforces those rules.
-[Harbor run guide](https://docs.harborframework.com/jobs/run-a-job) ·
-[Benchmark run configuration](evaluation/README.md#harbor-benchmark-runs)
+### Check the files locally
+
+Start with an empty directory to see how the evaluator reports a missing file.
+
+```bash
+CHECK_DIR=$(mktemp -d)
+mkdir "$CHECK_DIR/empty"
+SUBMISSION="$CHECK_DIR/empty"
+
+python evaluation/evaluate.py --task "$TASK_ID" --data-root "$TASK_DIR/tests/data" \
+  --submission "$SUBMISSION" --out "$CHECK_DIR/report"
+```
+
+**Expected result** · The terminal shows `gate.status` as `fail` and `task_score`
+as `0.0`. The report at `$CHECK_DIR/report/result.json` identifies the missing file.
+
+To check real files, [install Cairo](evaluation/README.md#requirements) for SVG rendering.
+Point `SUBMISSION` at the directory containing `folding-guide.pdf`, `parts-annotations.svg`
+and `web-graphic.png`. Rerun the Python command with a fresh `--out` directory.
+
+If the files pass, the evaluator writes judge requests to `jobs/` under the output
+directory. The score is `null` because this command calls no judges.
+
+## Score existing outputs
+
+Use the same task and rubric you downloaded above. Install the
+[tools your task needs](evaluation/README.md#requirements), set `SUBMISSION` to the
+agent's output directory and prepare these files in `CONFIG_DIR`.
+
+| File | What to provide |
+| --- | --- |
+| [`adapter.py`](evaluation/README.md#adapter) | Implement `verify` to call the judges. Add `verify_function` for tasks with functional checks. |
+| [`bindings.json`](evaluation/README.md#bindings) | Assign the specified model to each judge role. |
+| [`gate.json`](evaluation/README.md#gate-configuration) | Configure the renderers. For Brompton with Cairo installed, you can omit the `--config` line. |
+
+Pass credentials through environment variables. Use a fresh `RESULTS_DIR` for each
+model and harness run. The command reruns the file checks before calling the judges.
+
+```bash
+SUBMISSION=../outputs
+CONFIG_DIR=../see2work-config
+RESULTS_DIR=../see2work-results
+
+python evaluation/evaluate.py --task "$TASK_ID" --data-root "$TASK_DIR/tests/data" \
+  --submission "$SUBMISSION" --out "$RESULTS_DIR/$TASK_ID" \
+  --config "$CONFIG_DIR/gate.json" \
+  --adapter "$CONFIG_DIR/adapter.py" --bindings "$CONFIG_DIR/bindings.json"
+```
+
+Read `summary.task_score` in `$RESULTS_DIR/$TASK_ID/result.json`. The final score
+ranges from 0 to 1. If it is `null`, check `validation` and `results` for the cause.
+
+To [aggregate scores](evaluation/README.md#running), include only reports from the
+same run. Record the rubric version, dataset revision and evaluator commit alongside
+your results.
+
+```bash
+python evaluation/aggregate.py "$RESULTS_DIR"/*/result.json
+```
+
+## Run a task with Harbor
+
+1. **Restore the inputs.** Follow the [source instructions](https://huggingface.co/datasets/CostaliyA/See2Work#get-the-source-materials)
+   in `$TASK_DIR/input-sources.csv`. Resolve each path relative to the task directory.
+2. **Prepare the verifier.** Copy `evaluation/` into `$TASK_DIR/tests/evaluation/`.
+   Write a [verifier script](https://huggingface.co/datasets/CostaliyA/See2Work#attach-the-evaluator)
+   that runs the evaluator. Use `tests/test.sh` on Linux and `tests/test.bat` for the
+   Windows task `regression-testing`. Include the task's `tests/` directory, adapter
+   and model bindings in the verifier image.
+3. **Report the score.** Write numeric scores, including 0, to `reward.txt`. For
+   `null`, exit with a nonzero status without creating the file.
+4. **Configure access.** Apply the [benchmark settings](evaluation/README.md#harbor-benchmark-runs)
+   to `task.toml`. Allow the agent to reach the model host and the verifier to reach
+   the judge hosts. Choose a provider that enforces both allowlists and pass credentials
+   through the host environment.
+
+Set `AGENT` and `MODEL` for your [Harbor run](https://docs.harborframework.com/jobs/run-a-job).
+To match the paper, limit each run to 200 steps or two hours, whichever comes first.
 
 ```bash
 harbor run -p "$TASK_DIR" -a "$AGENT" -m "$MODEL" -n 1
 ```
 
-### Score existing outputs
-
-Use Python 3.10 or later and install the tools your task needs. The Brompton task requires
-Cairo to render SVG files. To try the file checks first, follow the
-[local example](evaluation/README.md#running).
-
-Set `SUBMISSION` to the agent's output directory and `CONFIG_DIR` to the directory containing
-your adapter, model bindings and gate settings. Pass credentials through environment variables.
-[Requirements](evaluation/README.md#requirements) · [Gate configuration](evaluation/README.md#gate-configuration)
-
-```bash
-SUBMISSION=../outputs
-CONFIG_DIR=../see2work-config
-
-python -m pip install -r evaluation/requirements.txt
-python evaluation/evaluate.py --task "$TASK_ID" --data-root "$TASK_DIR/tests/data" \
-  --submission "$SUBMISSION" --out "../see2work-results/$TASK_ID" \
-  --adapter "$CONFIG_DIR/adapter.py" --bindings "$CONFIG_DIR/bindings.json" \
-  --config "$CONFIG_DIR/gate.json"
-```
-
-The evaluator writes the final score (0 to 1) to `summary.task_score` in `result.json`.
-If the value is `null`, see `validation` and `results` to find out why scoring is incomplete.
-
-To combine results for one model and harness, run
-`python evaluation/aggregate.py ../see2work-results/*/result.json`.
-[Evaluation commands and output format](evaluation/README.md#running)
-
 ## Evaluation
 
-The evaluator checks whether the required files open and meet the task's delivery
-specifications. It then assesses their content and tests the requested functionality. A
-confirmed submission failure during file validation gives the task zero credit.
-[Evaluation guide](evaluation/README.md)
+The [evaluator](evaluation/README.md) checks that required files open and meet the
+delivery specifications. A missing or invalid deliverable gives the task a score of zero.
+If the files pass, judges compare their content with the reference evidence and test
+requested features on separate copies.
 
-- **Rubric Pass Rate (RPR).** Divide all passed items by the total number of scored items
-  across tasks. Positive, negative and functional items count equally.
-- **Task Success Rate (TSR, All-pass).** Measure the share of tasks that pass every scored item.
+After validation, the task score is the fraction of rubric items met. Positive, negative and functional
+items carry equal weight. A negative item passes when inspection confirms that the
+specified error is absent.
+
+- **Rubric Pass Rate (RPR)** is the percentage of items met, pooled across all tasks.
+- **Task Success Rate (TSR, All-pass)** is the percentage of tasks that pass every item.
 
 ## License
 
-The code is available under the Apache License 2.0. The dataset card and each task's source
-manifest describe the task materials and their sources.
-[Code license](LICENSE) · [Dataset card](https://huggingface.co/datasets/CostaliyA/See2Work)
+The code is available under the [Apache License 2.0](LICENSE). See the
+[dataset card](https://huggingface.co/datasets/CostaliyA/See2Work) and each task's
+`input-sources.csv` for the sources of the task materials.
