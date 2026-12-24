@@ -3,9 +3,11 @@
 <h3 align="center">面向真实视觉工作场景的智能体评测</h3>
 
 <p align="center">
+  <a href="https://arxiv.org/abs/2612.39200"><img src="https://img.shields.io/badge/arXiv-2612.39200-FFADA8?style=flat&amp;labelColor=53617A&amp;logo=arxiv&amp;logoColor=white" width="117" alt="arXiv 上的 See2Work 论文"></a>
   <a href="https://see2work.github.io/"><img src="https://img.shields.io/badge/Project-Page-8FDECD?style=flat&amp;labelColor=53617A&amp;logo=googlechrome&amp;logoColor=white" width="91" alt="See2Work 项目主页"></a>
-  <a href="https://huggingface.co/datasets/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Dataset-Hugging%20Face-FFD083?style=flat&amp;labelColor=53617A&amp;logo=huggingface" width="136" alt="Hugging Face 上的 See2Work 数据集"></a>
   <a href="https://github.com/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Code-GitHub-9CCCF8?style=flat&amp;labelColor=53617A&amp;logo=github&amp;logoColor=white" width="89" alt="GitHub 上的 See2Work 代码"></a>
+  <a href="https://huggingface.co/datasets/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Dataset-Hugging%20Face-FFD083?style=flat&amp;labelColor=53617A&amp;logo=huggingface" width="136" alt="Hugging Face 上的 See2Work 数据集"></a>
+  <a href="https://huggingface.co/papers/2612.39200"><img src="https://img.shields.io/badge/HF-Daily%20Papers-CBB9F6?style=flat&amp;labelColor=53617A&amp;logo=huggingface" width="106" alt="Hugging Face Daily Papers 上的 See2Work 论文"></a>
 </p>
 
 <p align="center"><a href="./README.md">English</a> · <strong>简体中文</strong></p>
@@ -47,7 +49,11 @@ python -m pip install -r evaluation/requirements.txt huggingface_hub
 
 ### 下载一道题
 
-[Brompton 任务](https://huggingface.co/datasets/CostaliyA/See2Work/blob/main/tasks/brompton-folding-graphic/instruction.md)要求用海报图解自行车的折叠步骤，同时交付可编辑的 SVG 源文件和网页预览图。以下命令通过 [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli#hf-download) 下载任务，并选用审查版评分细则。
+[Brompton 任务](https://huggingface.co/datasets/CostaliyA/See2Work/blob/main/tasks/brompton-folding-graphic/instruction.md)要求用海报图解自行车的折叠步骤，同时交付可编辑的 SVG 源文件和网页预览图。
+
+每道题都有[两版评分细则](https://huggingface.co/datasets/CostaliyA/See2Work#rubric-versions)。`raw` 是初版，`reviewed` 是修订版。修订时，我们对照任务说明和参考材料逐项复核，明确了每份交付物要检查的内容，并去掉了重复计分的条目。
+
+下面用 [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli#hf-download) 下载任务，选用 `reviewed`。
 
 ```bash
 TASK_ID=brompton-folding-graphic
@@ -63,7 +69,7 @@ cp "$DATA_DIR/$RUBRIC" "$TASK_DIR/tests/data/tasks/$TASK_ID/rubric.json"
 
 下载完成后，就可以检查已有的 Brompton 作品。要让智能体从头作答，还需先[恢复输入材料](#用-harbor-跑一道题)。
 
-- **切换评分细则**　将上面的 `RUBRIC_VERSION` 改为 `raw`，即可使用[原版评分细则](https://huggingface.co/datasets/CostaliyA/See2Work#rubric-versions)。
+- **切换评分细则**　将 `RUBRIC_VERSION` 改为 `raw` 即可使用初版。比较不同评测结果时，请使用同一版评分细则。
 - **换一道题**　将 `TASK_ID` 改成数据集 `tasks/` 下对应的目录名。
 
 ### 在本地检查文件

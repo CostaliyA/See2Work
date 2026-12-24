@@ -3,9 +3,11 @@
 <h3 align="center">Benchmarking Working Agents in Realistic Visual Workspaces</h3>
 
 <p align="center">
+  <a href="https://arxiv.org/abs/2612.39200"><img src="https://img.shields.io/badge/arXiv-2612.39200-FFADA8?style=flat&amp;labelColor=53617A&amp;logo=arxiv&amp;logoColor=white" width="117" alt="See2Work on arXiv"></a>
   <a href="https://see2work.github.io/"><img src="https://img.shields.io/badge/Project-Page-8FDECD?style=flat&amp;labelColor=53617A&amp;logo=googlechrome&amp;logoColor=white" width="91" alt="See2Work project website"></a>
-  <a href="https://huggingface.co/datasets/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Dataset-Hugging%20Face-FFD083?style=flat&amp;labelColor=53617A&amp;logo=huggingface" width="136" alt="See2Work dataset on Hugging Face"></a>
   <a href="https://github.com/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Code-GitHub-9CCCF8?style=flat&amp;labelColor=53617A&amp;logo=github&amp;logoColor=white" width="89" alt="See2Work code on GitHub"></a>
+  <a href="https://huggingface.co/datasets/CostaliyA/See2Work"><img src="https://img.shields.io/badge/Dataset-Hugging%20Face-FFD083?style=flat&amp;labelColor=53617A&amp;logo=huggingface" width="136" alt="See2Work dataset on Hugging Face"></a>
+  <a href="https://huggingface.co/papers/2612.39200"><img src="https://img.shields.io/badge/HF-Daily%20Papers-CBB9F6?style=flat&amp;labelColor=53617A&amp;logo=huggingface" width="106" alt="See2Work on Hugging Face Daily Papers"></a>
 </p>
 
 <p align="center"><strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a></p>
@@ -56,8 +58,14 @@ python -m pip install -r evaluation/requirements.txt huggingface_hub
 
 The [Brompton task](https://huggingface.co/datasets/CostaliyA/See2Work/blob/main/tasks/brompton-folding-graphic/instruction.md)
 asks for a poster that shows how to fold a bicycle, an editable SVG and a web preview.
-Use the [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli#hf-download)
-to download the task and select its reviewed rubric.
+
+Each task has [two rubric versions](https://huggingface.co/datasets/CostaliyA/See2Work#rubric-versions).
+`raw` contains the criteria from the first release. For `reviewed`, we checked each
+criterion against the task brief and reference materials, clarified what to assess
+in each file and removed duplicate checks.
+
+The [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli#hf-download)
+example below downloads the task and selects `reviewed`.
 
 ```bash
 TASK_ID=brompton-folding-graphic
@@ -74,8 +82,8 @@ cp "$DATA_DIR/$RUBRIC" "$TASK_DIR/tests/data/tasks/$TASK_ID/rubric.json"
 This download is enough to check a Brompton submission. To have an agent solve the
 task, [restore the source materials](#run-a-task-with-harbor) first.
 
-- **Switch rubrics.** Set `RUBRIC_VERSION=raw` in the block above to use the original
-  [rubric](https://huggingface.co/datasets/CostaliyA/See2Work#rubric-versions).
+- **Switch rubrics.** Set `RUBRIC_VERSION=raw` to use the original rubric. Use the same
+  version for all runs you compare.
 - **Switch tasks.** Set `TASK_ID` to the task's directory name under `tasks/`.
 
 ### Check the files locally
